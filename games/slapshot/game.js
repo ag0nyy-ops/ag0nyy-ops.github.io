@@ -9,6 +9,7 @@ import { Input } from '../shared/input.js';
 import { loadSettings, palette, reducedMotion } from '../shared/settings.js';
 import * as look from '../shared/look.js';
 import { dummyLabel } from '../shared/seed.js';
+import { cg } from '../shared/cg.js';
 import { Game, LEVELS, RINK, SK, PUCK_R, WRIST_MAX, SLAP_FULL, ANGER, FIGHT, blankCmd } from './sim.js?v=4';
 
 const SAVE = 'jay.slapshot.v1';
@@ -45,14 +46,14 @@ function audio() {
   return ac;
 }
 function tone(freq, len = 0.08, type = 'sine', vol = 0.2, slide = 0) {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
   o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + len);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + len);
 }
 function noise(len = 0.06, vol = 0.3, hp = 1200) {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const n = Math.floor(a.sampleRate * len), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
@@ -192,7 +193,7 @@ function controls(from) {
       <li><b>Fights:</b> only a big hit starts one, and only if the skater who took it is over half angry. You get ${ANGER.prompt} s to answer. Ignore it to play on. One fight a game.</li>
       <li><b>Goalies</b> slide late on quick shots. Pass across the crease and shoot before they get there.</li>
     </ul>
-    <p class="hint">Stick drifting? Raise the deadzone in the games settings on the <a href="../">games page</a>. Colour-vision modes are there too.</p>
+    ${cg.on ? '' : '<p class="hint">Stick drifting? Raise the deadzone in the games settings on the <a href="../">games page</a>. Colour-vision modes are there too.</p>'}
     <div class="menu"><button class="btn" data-go="${from === 'pause' ? 'pause' : 'menu'}">Back</button></div>`);
 }
 
@@ -214,10 +215,10 @@ function go(what, arg) {
   else if (what === 'controls') controls(mode === 'paused' ? 'pause' : 'menu');
   else if (what === 'length') { data.periodLen = LENGTHS[(LENGTHS.indexOf(data.periodLen) + 1) % LENGTHS.length]; persist(); mainMenu(); refocus('length'); }
   else if (what === 'watchlevel') { const i = LEVELS.findIndex((l) => l.id === data.watchLevel); data.watchLevel = LEVELS[(i + 1) % LEVELS.length].id; persist(); mainMenu(); refocus('watchlevel'); }
-  else if (what === 'play') newGame({ level: arg, periodLen: data.periodLen });
+  else if (what === 'play') cg.between(() => newGame({ level: arg, periodLen: data.periodLen }));
   else if (what === 'watch') watchGame();
-  else if (what === 'practice') newGame({ level: 'pro', practice: true });
-  else if (what === 'again') newGame(gameOpts);
+  else if (what === 'practice') cg.between(() => newGame({ level: 'pro', practice: true }));
+  else if (what === 'again') gameOpts.watch ? newGame(gameOpts) : cg.between(() => newGame(gameOpts));
   else if (what === 'pause') pause();
   else if (what === 'resume') { mode = 'play'; hide(); }
 }
@@ -237,7 +238,7 @@ function results() {
   mode = 'results';
   const [a, b] = game.score, w = game.watch, r = data.rec[game.level.id];
   const res = a > b ? 'w' : a < b ? 'l' : 't';
-  if (!w) { r[res]++; persist(); }   // watch games are not recorded
+  if (!w) { r[res]++; persist(); cg.done(); if (res === 'w' && game.level.id === 'allstar') cg.happy(); }   // watch games are not recorded
   const head = w ? (res === 't' ? 'Tie game' : `${teamName(game, res === 'w' ? 0 : 1)} wins`) : res === 'w' ? 'You win' : res === 'l' ? 'You lose' : 'Tie game';
   const ot = game.ot ? (res === 't' ? ' after overtime' : ' in overtime') : '';
   nextT = w ? WATCH_NEXT : 0;
@@ -328,6 +329,7 @@ function fightCommand(dt) {
 
 function update(dt) {
   input.poll();
+  if (cg.busy()) return;   // an ad is up
   if (mode !== 'play') {
     if (demo && mode === 'menu') { demo.step(dt); if (demo.over || demo.t > 240) demo = new Game({ level: 'pro', watch: true, periodLen: 9999, noFights: true }); }
     if (mode === 'results' && game && game.watch && nextT > 0) { // CPU vs CPU rolls on by itself
@@ -781,6 +783,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
   update(dt); draw(dt);
+  cg.playing(mode === 'play' && !!game && !game.watch);
   requestAnimationFrame(frame);
 }
 document.documentElement.classList.toggle('calm', reducedMotion());
@@ -788,4 +791,6 @@ addEventListener('gamepadconnected', () => { input.lastDevice = 'controller'; })
 mainMenu();
 // phones can't play without a pad: on a first visit from a touch screen, open straight into CPU vs CPU
 if (data.fresh && matchMedia('(pointer: coarse)').matches) watchGame();
+// first visit on CrazyGames: straight into a Rookie game, the button bar under the rink shows the keys
+else if (cg.fresh()) newGame({ level: 'rookie', periodLen: data.periodLen });
 requestAnimationFrame(frame);
