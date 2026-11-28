@@ -1,6 +1,6 @@
 /* jay. — © 2026 Jay — source viewable, not reusable by others (LICENSE)
    CrazyGames bridge. Every call here does nothing unless the CrazyGames SDK script is on the page,
-   and only the CrazyGames build (games/crazygames/build.mjs) adds it. On GitHub Pages the games run
+   and only the CrazyGames build (tools/make-crazygames.js) adds it. On GitHub Pages the games run
    exactly as before.
 
    What the games call:
