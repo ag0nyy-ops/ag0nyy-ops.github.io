@@ -3,13 +3,14 @@
    stick, dip at the line. Training drills grade your starts, rhythm and lean, and your best grade
    in each builds your athlete, so getting better means training well, not training a lot.
    The other lanes are seeded dummies (see sim.js). CPU vs CPU fills all eight lanes with them and
-   runs race after race on its own, with new seeds each time. */
+   runs race after race on its own, with new seeds each time. The 9.6s is different: five real runs
+   replayed as ghosts, led by Bolt's 9.58. */
 
 import { Input } from '../shared/input.js';
 import { loadSettings, palette, reducedMotion } from '../shared/settings.js';
 import * as look from '../shared/look.js';
 import { dummyLabel } from '../shared/seed.js';
-import { Runner, CpuRunner, rollDummy, athlete, idealLean, LEVELS, DIST } from './sim.js';
+import { Runner, CpuRunner, GhostRunner, rollDummy, athlete, idealLean, LEVELS, DIST } from './sim.js?v=2';
 
 const SAVE = 'jay.sprint.v1';
 const DRILLS = [
@@ -91,7 +92,7 @@ function watchMenu() {
   const lv = LEVELS.map((l) => `<button class="btn" data-go="watchgo" data-arg="${l.id}">${l.name}</button>`).join('');
   show(`<p class="label">CPU vs CPU</p><h1 class="title">Watch</h1>
     <div class="menu">${lv}<button class="btn" data-go="menu">Back</button></div>
-    <p class="hint">Eight seeded dummies, Dummy A to Dummy H, race on their own. Each one is rolled from a new seed every race. Options / P pauses.</p>`);
+    <p class="hint">Eight seeded dummies, Dummy A to Dummy H, race on their own. Each one is rolled from a new seed every race. The 9.6s replays the five fastest legal 100 m runs ever. Options / P pauses.</p>`);
 }
 function trainMenu() {
   mode = 'menu';
@@ -131,13 +132,15 @@ function newRace(kind, arg) {
   const me = watch ? null : new Runner(athlete(stats()));
   const drill = kind === 'drill' ? DRILLS.find((d) => d.id === arg) : null;
   const level = kind === 'race' || watch ? LEVELS.find((l) => l.id === arg) : null;
-  const times = level ? level.field.slice() : [];
-  if (watch) times.push((times[0] + times[times.length - 1]) / 2);   // eight lanes of dummies
+  const ghosts = level && level.ghosts;
+  const times = level && !ghosts ? level.field.slice() : [];
+  if (watch && !ghosts) times.push((times[0] + times[times.length - 1]) / 2);   // eight lanes of dummies
   shuffle(times);
   const myLane = watch ? null : 4;
   const lanes = [1, 2, 3, 4, 5, 6, 7, 8].filter((l) => l !== myLane);
-  // every computer runner is a fresh seeded dummy; the level only sets its target time
-  const cpus = times.map((t, i) => {
+  // every computer runner is a fresh seeded dummy; the level only sets its target time.
+  // the 9.6s are real runs instead, each in its own lane
+  const cpus = ghosts ? ghosts.map((g) => ({ c: new GhostRunner(g), d: { ghost: true, style: g.where, tag: `wind ${g.wind}` }, lane: g.lane, name: g.name })) : times.map((t, i) => {
     const d = rollDummy();
     return { c: new CpuRunner(d, t + d.rand(-0.06, 0.06)), d, lane: lanes[i], name: watch ? `Dummy ${'ABCDEFGH'[i]}` : `Lane ${lanes[i]}` };
   });
@@ -156,6 +159,8 @@ function startRep() {
   r.cpus.forEach(({ c }) => c.prepStart());
 }
 const arm = () => ({ armed: true, pressing: false, start: 0, max: 0 });
+// who is in a lane: a dummy by its style and seed, a ghost by the run it is replaying
+const label = (x) => (x.d.ghost ? `${x.name.toLowerCase()}: ${x.c.g.time.toFixed(2)}, ${x.d.style.toLowerCase()}` : dummyLabel(x.name.toLowerCase(), x.d));
 
 function go(what, arg) {
   audio();
@@ -293,14 +298,14 @@ function watchDone() {
   const res = r.cpus.slice().sort((a, b) => a.c.finish - b.c.finish);
   const rows = res.map((x, i) => `<tr><td>${i + 1}</td><td>${x.name} <small>lane ${x.lane} · ${x.d.style} · ${x.d.tag}</small></td><td>${x.c.finish.toFixed(2)}</td></tr>`).join('');
   show(`<p class="label">CPU vs CPU / ${r.level.name}</p><h1 class="title">${res[0].name} <small>${res[0].c.finish.toFixed(2)}</small></h1>
-    <p class="hint">Next race in a few seconds, with new seeds.</p>
+    <p class="hint">${r.level.ghosts ? 'Same five runs every time. Again in a few seconds.' : 'Next race in a few seconds, with new seeds.'}</p>
     <table class="board"><tbody>${rows}</tbody></table>
     <div class="menu"><button class="btn btn--solid" data-go="again">Next race</button><button class="btn" data-go="menu">Quit to menu</button></div>`);
 }
 function raceDone() {
   const r = race, me = r.me;
   if (r.watch) return watchDone();
-  const results = [{ who: 'You', lane: r.myLane, time: me.finish, me: true }, ...r.cpus.map(({ c, d, lane }) => ({ who: `Lane ${lane} <small>${d.style} · ${d.tag}</small>`, lane, time: c.finish }))]
+  const results = [{ who: 'You', lane: r.myLane, time: me.finish, me: true }, ...r.cpus.map(({ c, d, lane, name }) => ({ who: `${d.ghost ? name : `Lane ${lane}`} <small>${d.style} · ${d.tag}</small>`, lane, time: c.finish }))]
     .sort((a, b) => a.time - b.time);
   const place = results.findIndex((x) => x.me) + 1;
   const id = r.level.id, pb = data.pb[id], newPb = !pb || me.finish < pb;
@@ -315,8 +320,8 @@ function raceDone() {
 function pause() {
   mode = 'paused';
   const r = race;
-  const field = r.cpus.length ? `<ul class="blurbs">${r.cpus.slice().sort((a, b) => a.lane - b.lane).map((x) => `<li>${dummyLabel(x.name.toLowerCase(), x.d)}</li>`).join('')}</ul>` : '';
-  show(`<p class="label">${r.watch ? 'Paused / CPU vs CPU' : 'Paused'}</p><div class="menu"><button class="btn btn--solid" data-go="resume">Resume</button><button class="btn" data-go="again">${r.watch ? 'New seeds' : 'Restart'}</button><button class="btn" data-go="menu">Quit to menu</button></div>${field}`);
+  const field = r.cpus.length ? `<ul class="blurbs">${r.cpus.slice().sort((a, b) => a.lane - b.lane).map((x) => `<li>${label(x)}</li>`).join('')}</ul>` : '';
+  show(`<p class="label">${r.watch ? 'Paused / CPU vs CPU' : 'Paused'}</p><div class="menu"><button class="btn btn--solid" data-go="resume">Resume</button><button class="btn" data-go="again">${r.watch ? (r.level.ghosts ? 'Run it back' : 'New seeds') : 'Restart'}</button><button class="btn" data-go="menu">Quit to menu</button></div>${field}`);
 }
 function menuInput() {
   if (!menuItems.length) return;
@@ -389,7 +394,8 @@ function draw(dt) {
   for (const { c, lane, name } of r.cpus) {
     const x = sx(c.x), y = top + (lane - 0.15) * laneH;
     figure(x, y, laneH, c.ph, c.lean, r.watch ? 0 : 1, false, c.dipping(clock), false, c.x <= 0.01);
-    if (r.watch) look.tag(ctx, x - 22, top + (lane - 0.55) * laneH, name.slice(-1), { size: 10, pad: 4, align: 'right' });
+    const ghost = r.level && r.level.ghosts;
+    if (r.watch || ghost) look.tag(ctx, x - 22, top + (lane - 0.55) * laneH, ghost ? name : name.slice(-1), { size: 10, pad: 4, align: 'right' });
   }
   if (me) {
     const myX = sx(me.x), myY = top + (r.myLane - 0.15) * laneH;
@@ -470,7 +476,7 @@ function watchHud(r, L) {
   }
   const list = r.cpus.slice().sort((a, b) => a.lane - b.lane);
   const cols = Math.max(1, Math.min(4, Math.floor((W - 24) / 270))), rows = Math.ceil(list.length / cols), lh = Math.min(20, L.ph / rows);
-  list.forEach((x, i) => look.tag(ctx, 16 + Math.floor(i / rows) * 270, L.y0 + lh * 0.5 + (i % rows) * lh, dummyLabel(x.name.toLowerCase(), x.d), { size: 9, pad: 4, align: 'left' }));
+  list.forEach((x, i) => look.tag(ctx, 16 + Math.floor(i / rows) * 270, L.y0 + lh * 0.5 + (i % rows) * lh, label(x), { size: 9, pad: 4, align: 'left' }));
   const pad = input.lastDevice === 'controller';
   HUD.bar('watching', [{ k: pad ? 'options' : 'P / esc', t: 'pause', open: true }], `cpu vs cpu · ${r.level.name}. the next race starts by itself`);
 }
@@ -505,7 +511,7 @@ function board(r) {
   const ahead = me.x >= lead.c.x;
   HUD.board({
     a: { name: 'you', sub: `${look.bandWord(0)} · m/s`, score: me.v.toFixed(1), has: live && ahead },
-    b: { name: `lane ${lead.lane}`, sub: `${look.bandWord(1)} · m/s`, score: lead.c.v.toFixed(1), has: live && !ahead },
+    b: { name: lead.d.ghost ? lead.name.toLowerCase() : `lane ${lead.lane}`, sub: `${look.bandWord(1)} · m/s`, score: lead.c.v.toFixed(1), has: live && !ahead },
     clock: t.toFixed(2)
   });
 }
