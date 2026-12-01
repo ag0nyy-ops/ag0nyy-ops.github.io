@@ -391,16 +391,21 @@ function draw(dt) {
 
   // runners: the field dark with a light rim, you light. In CPU vs CPU every dummy runs light, lettered
   const clock = r.phase === 'after' ? r.t + r.phaseT : r.t;
+  const set = setAmount(r);
+  // a name tag sits behind its runner, further back while the runner is folded into the blocks
+  const behind = (dist) => Math.max(22, Math.min(laneH * 0.82, 70) * (1.0 - 0.58 * outOfBlocks(dist)));
+  for (const { lane } of r.cpus) blocks(sx(0), top + (lane - 0.15) * laneH, laneH);
+  if (me) blocks(sx(0), top + (r.myLane - 0.15) * laneH, laneH);
   for (const { c, lane, name } of r.cpus) {
     const x = sx(c.x), y = top + (lane - 0.15) * laneH;
-    figure(x, y, laneH, c.ph, c.lean, r.watch ? 0 : 1, false, c.dipping(clock), false, c.x <= 0.01);
+    figure(x, y, laneH, c.ph, c.lean, r.watch ? 0 : 1, false, c.dipping(clock), false, c.x, set);
     const ghost = r.level && r.level.ghosts;
-    if (r.watch || ghost) look.tag(ctx, x - 22, top + (lane - 0.55) * laneH, ghost ? name : name.slice(-1), { size: 10, pad: 4, align: 'right' });
+    if (r.watch || ghost) look.tag(ctx, x - behind(c.x), top + (lane - 0.55) * laneH, ghost ? name : name.slice(-1), { size: 10, pad: 4, align: 'right' });
   }
   if (me) {
     const myX = sx(me.x), myY = top + (r.myLane - 0.15) * laneH;
-    figure(myX, myY, laneH, me.x * 1.35, r.lean, 0, true, me.dipAt != null && r.t - me.dipAt < 0.45, me.stumble > 0, me.x <= 0.01);
-    look.tag(ctx, myX - 22, top + (r.myLane - 0.55) * laneH, 'you', { size: 10, pad: 4, align: 'right' });
+    figure(myX, myY, laneH, me.x * 1.35, r.lean, 0, true, me.dipAt != null && r.t - me.dipAt < 0.45, me.stumble > 0, me.x, set);
+    look.tag(ctx, myX - behind(me.x), top + (r.myLane - 0.55) * laneH, 'you', { size: 10, pad: 4, align: 'right' });
   }
 
   if (me) hud(r, me, L); else watchHud(r, L);
@@ -418,36 +423,130 @@ function surface({ top, bottom, laneH }, x, y) {
     ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
   }
 }
-/* a runner side-on: chunky limbs in the side's tones, a shaded torso and head, bands at the ankles */
-function figure(x, footY, laneH, phase, lean, side, isMe, dipping = false, stumble = false, still = false) {
+/* a runner side-on: thigh and shin, upper arm and forearm, posed from three shapes (on the marks, set,
+   sprinting). A pose is a handful of points in units of the runner's height, x forward, y up from the
+   track, so two poses blend by sliding each point from one to the other. */
+const THIGH = 0.25, SHIN = 0.26, TRUNK = 0.36, UPPER = 0.18, FORE = 0.175, BACK = 0.25;
+// where a foot goes over one full cycle (two steps), relative to the hip, in leg lengths
+const FOOT = [[0, 0.2, 0], [0.12, -0.1, 0], [0.24, -0.5, 0.07], [0.38, -0.62, 0.4], [0.52, -0.2, 0.55], [0.66, 0.28, 0.46], [0.8, 0.52, 0.25], [0.92, 0.4, 0.07]];
+function footAt(u) {
+  const n = FOOT.length, at = (i) => { const k = FOOT[(i + n) % n]; return [k[0] + Math.floor(i / n), k[1], k[2]]; };
+  let i = 0; while (i < n - 1 && u >= FOOT[i + 1][0]) i++;
+  const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2), t = (u - p1[0]) / (p2[0] - p1[0]), t2 = t * t, t3 = t2 * t;
+  return [1, 2].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3));
+}
+const polar = (o, a, len) => [o[0] + Math.sin(a) * len, o[1] - Math.cos(a) * len];     // angle 0 points down, forward is positive
+// the knee for a hip and a foot: it always bends forward
+function knee(hip, foot) {
+  const dx = foot[0] - hip[0], dy = hip[1] - foot[1];
+  const d = Math.max(0.02, Math.min(THIGH + SHIN - 0.001, Math.hypot(dx, dy)));
+  const off = Math.acos(Math.max(-1, Math.min(1, (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d))));
+  return polar(hip, Math.atan2(dx, dy) + off, THIGH);
+}
+function sprintPose(phase, lean, dipping, stumble) {
+  const tilt = dipping ? 0.95 : 0.1 + Math.max(0, lean - 0.25) * 1.05 + (stumble ? 0.35 : 0);
+  const u = (((phase / (Math.PI * 2)) % 1) + 1) % 1;
+  const hip = [0, 0.47 - 0.07 * Math.min(1, tilt) - 0.022 * Math.cos(4 * Math.PI * (u - 0.12))];
+  const sh = [hip[0] + Math.sin(tilt) * TRUNK * 0.9, hip[1] + Math.cos(tilt) * TRUNK * 0.9];
+  const head = [hip[0] + Math.sin(tilt) * (TRUNK + 0.1) + 0.015, hip[1] + Math.cos(tilt) * (TRUNK + 0.1)];
+  const legs = [0, 0.5].map((off) => {
+    const v = (u + off) % 1, [fx, fy] = footAt(v), L = THIGH + SHIN;
+    const foot = [fx * L - tilt * 0.17, Math.max(0.025, fy * L + 0.025)];
+    const toe = v < 0.2 ? 1.5 : v < 0.55 ? 0.35 : v < 0.85 ? 1.35 : 1.1;
+    return { knee: knee(hip, foot), foot, toe };
+  });
+  const arms = [0, 0.5].map((off) => {
+    const swing = dipping ? -1 : -Math.cos(2 * Math.PI * (u + off - 0.76));         // opposite the leg on the same side
+    const a = swing * 1.05 - tilt * 0.3, elbow = polar(sh, a, UPPER);
+    return { elbow, hand: polar(elbow, a + (dipping ? 0.35 : 1.45 + 0.35 * swing), FORE) };
+  });
+  return { hip, sh, head, legs, arms };
+}
+function blockPose(set, lean) {
+  const mix = (a, b) => [a[0] + (b[0] - a[0]) * set, a[1] + (b[1] - a[1]) * set];
+  const l = (lean - 0.5) * 0.1;
+  const hip = mix([-0.32, 0.27], [-0.24, 0.46]), sh = mix([0.01, 0.32], [0.09 + l, 0.33 - l * 0.5]);
+  const head = mix([0.13, 0.36], [0.22 + l, 0.32 - l * 0.7]);
+  const front = [-0.2, 0.05], rear = mix([-0.62, 0.04], [-0.57, 0.08]);
+  const legs = [
+    { knee: mix([-0.04, 0.17], knee([-0.24, 0.46], front)), foot: front, toe: 1.05 },
+    { knee: mix([-0.37, 0.04], knee([-0.24, 0.46], [-0.57, 0.08])), foot: rear, toe: 0.7 }
+  ];
+  const arms = [0.13, 0.07].map((x) => { const hand = [x, 0.015]; return { elbow: [(sh[0] + hand[0]) / 2 - 0.012, (sh[1] + hand[1]) / 2], hand }; });
+  return { hip, sh, head, legs, arms };
+}
+function blendPose(a, b, k) {
+  const p = (u, v) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k];
+  return {
+    hip: p(a.hip, b.hip), sh: p(a.sh, b.sh), head: p(a.head, b.head),
+    legs: a.legs.map((l, i) => ({ knee: p(l.knee, b.legs[i].knee), foot: p(l.foot, b.legs[i].foot), toe: l.toe + (b.legs[i].toe - l.toe) * k })),
+    arms: a.arms.map((m, i) => ({ elbow: p(m.elbow, b.arms[i].elbow), hand: p(m.hand, b.arms[i].hand) }))
+  };
+}
+// how far out of the blocks a runner is, 0 = still in them, 1 = fully sprinting (over the first 1.6 m)
+const outOfBlocks = (dist) => { const k = Math.max(0, Math.min(1, dist / 1.6)); return k * k * (3 - 2 * k); };
+// 0 = on the marks, 1 = set
+const setAmount = (r) => (r.phase === 'marks' ? 0 : r.phase === 'set' ? Math.min(1, r.phaseT / 0.45) ** 0.6 : 1);
+
+// the blocks stay on the start line after the runner leaves them
+function blocks(x, footY, laneH) {
+  if (x < -W || x > 2 * W) return;
+  const h = Math.min(laneH * 0.82, 70), P = (px, py) => [x + (px - BACK) * h, footY - py * h];
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = look.FLOOR.inner; ctx.lineWidth = Math.max(1.5, h * 0.035);
+  ctx.beginPath(); ctx.moveTo(...P(-0.74, 0.008)); ctx.lineTo(...P(-0.14, 0.008)); ctx.stroke();
+  ctx.fillStyle = look.FLOOR.mark;
+  for (const bx of [-0.2, -0.58]) { ctx.beginPath(); ctx.moveTo(...P(bx - 0.1, 0)); ctx.lineTo(...P(bx - 0.07, 0.12)); ctx.lineTo(...P(bx + 0.05, 0)); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+
+function figure(x, footY, laneH, phase, lean, side, isMe, dipping = false, stumble = false, dist = 100, set = 1) {
   if (x < -60 || x > W + 60) return;
   const T = look.team(side);
   const h = Math.min(laneH * 0.82, 70);
-  const swing = Math.sin(phase) * 0.9;
-  const tilt = (dipping ? 0.9 : lean * 0.55) + (stumble ? 0.4 : 0);
+  const k = outOfBlocks(dist);
+  const run = k > 0 ? sprintPose(phase, lean, dipping, stumble) : null;
+  const q = k >= 1 ? run : k <= 0 ? blockPose(set, lean) : blendPose(blockPose(set, lean), run, k);
+  const back = BACK * (1 - k);                                                       // folded in behind the line
+  const P = (p) => [(p[0] - back) * h, -p[1] * h];
   ctx.save(); ctx.translate(x, footY);
-  if (isMe) look.ring(ctx, 0, 0, h * 0.42, Math.max(3, h * 0.09));
-  const hipY = -h * 0.48, leg = h * 0.48;
-  const end = (a, len, ox, oy) => [ox + Math.sin(a) * len, oy + Math.cos(a) * len];
-  const line = (a, b) => () => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); };
-  const hip = [0, hipY];
-  const footA = end(still ? 0.2 : swing, leg, 0, hipY), footB = end(still ? -0.2 : -swing, leg, 0, hipY);
-  const torsoLen = h * 0.36, nx = Math.sin(tilt) * torsoLen, ny = hipY - Math.cos(tilt) * torsoLen;
-  const sh = [nx * 0.85, ny + h * 0.04];
-  const handA = end(still ? 0.3 : -swing * 1.1, h * 0.3, sh[0], sh[1]), handB = end(still ? -0.3 : swing * 1.1, h * 0.3, sh[0], sh[1]);
-  const legW = Math.max(3, h * 0.12), armW = Math.max(2.5, h * 0.085), bandR = Math.max(1.8, h * 0.05);
-  // far arm and leg first, a touch darker, then the torso, then the near side
-  look.strokeLimb(ctx, line(sh, handB), armW, T, [T.skin[1], T.skin[2], T.skin[2]]);
-  look.strokeLimb(ctx, line(hip, footB), legW, T, [T.suit[1], T.suit[2], T.suit[2]]);
-  look.band(ctx, footB[0], footB[1], bandR, T);
-  // torso: a shaded block from hip to neck
-  const tw = Math.max(2.5, h * 0.085), px = Math.cos(tilt) * tw, py = Math.sin(tilt) * tw;
-  const torso = () => { ctx.moveTo(-px, hipY - py); ctx.lineTo(px, hipY + py); ctx.lineTo(nx + px, ny + py); ctx.lineTo(nx - px, ny - py); ctx.closePath(); };
-  look.fillBody(ctx, torso, T, T.suit, [nx - tw, ny, tw, hipY]);
-  look.strokeLimb(ctx, line(hip, footA), legW, T, T.suit);
-  look.band(ctx, footA[0], footA[1], bandR, T);
-  look.strokeLimb(ctx, line(sh, handA), armW, T, T.skin);
-  look.ball(ctx, nx + Math.sin(tilt) * h * 0.09, ny - Math.cos(tilt) * h * 0.09, Math.max(3, h * 0.09), T, T.skin);
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(-(0.14 + BACK) * h * (1 - k), 0, h * (0.34 + 0.2 * (1 - k)), h * 0.055, 0, 0, Math.PI * 2); ctx.fill();
+  if (isMe) look.ring(ctx, -(0.14 + BACK) * h * (1 - k), 0, h * (0.42 + 0.18 * (1 - k)), Math.max(3, h * 0.09));
+  // two segments of different weight, with one shared rim so no seam shows at the joint
+  const limb = (a, b, c, w1, w2, tone) => {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const seg = (u, v, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...u); ctx.lineTo(...v); ctx.stroke(); };
+    if (T.rim) { ctx.strokeStyle = T.rim; seg(a, b, w1 + 2); seg(b, c, w2 + 2); }
+    ctx.strokeStyle = tone[1]; seg(a, b, w1); seg(b, c, w2);
+  };
+  const thighW = Math.max(3, h * 0.12), shinW = Math.max(2.5, h * 0.078), upperW = Math.max(2.5, h * 0.075), foreW = Math.max(2, h * 0.056);
+  const bandR = Math.max(1.6, h * 0.038);
+  const far = (tone) => [tone[1], tone[2], tone[2]];
+  const hip = P(q.hip), sh = P(q.sh);
+  const leg = (i, suit) => {
+    const l = q.legs[i], kn = P(l.knee), ft = P(l.foot), toe = P(polar(l.foot, l.toe, 0.085));
+    limb(hip, kn, ft, thighW, shinW, suit);
+    look.strokeLimb(ctx, () => { ctx.moveTo(...ft); ctx.lineTo(...toe); }, Math.max(2, h * 0.055), T, suit);
+    look.band(ctx, ft[0] * 0.86 + kn[0] * 0.14, ft[1] * 0.86 + kn[1] * 0.14, bandR, T);
+  };
+  const arm = (i, skin) => limb(sh, P(q.arms[i].elbow), P(q.arms[i].hand), upperW, foreW, skin);
+  // far arm and leg first, then torso, then near side
+  arm(1, far(T.skin)); leg(1, far(T.suit));
+  const dx = sh[0] - hip[0], dy = sh[1] - hip[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  const top = [sh[0] + (dx / len) * h * 0.04, sh[1] + (dy / len) * h * 0.04], wHip = Math.max(2.5, h * 0.07), wTop = Math.max(3, h * 0.095);
+  const torso = () => {
+    ctx.moveTo(hip[0] - nx * wHip, hip[1] - ny * wHip);
+    ctx.quadraticCurveTo((hip[0] + top[0]) / 2 - nx * wHip * 0.75, (hip[1] + top[1]) / 2 - ny * wHip * 0.75, top[0] - nx * wTop, top[1] - ny * wTop);
+    ctx.quadraticCurveTo(top[0] + (dx / len) * h * 0.05, top[1] + (dy / len) * h * 0.05, top[0] + nx * wTop, top[1] + ny * wTop);
+    ctx.quadraticCurveTo((hip[0] + top[0]) / 2 + nx * wTop * 1.15, (hip[1] + top[1]) / 2 + ny * wTop * 1.15, hip[0] + nx * wHip, hip[1] + ny * wHip);
+    ctx.closePath();
+  };
+  look.fillBody(ctx, torso, T, T.suit, [top[0] - wTop, top[1], hip[0] + wTop, hip[1]]);
+  leg(0, T.suit);
+  const hd = P(q.head);
+  look.strokeLimb(ctx, () => { ctx.moveTo(...sh); ctx.lineTo(...hd); }, foreW, T, T.skin);
+  look.ball(ctx, hd[0], hd[1], Math.max(3, h * 0.082), T, T.skin);
+  arm(0, T.skin);
   ctx.restore();
 }
 function place(r) {
