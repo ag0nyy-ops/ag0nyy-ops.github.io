@@ -616,6 +616,8 @@
   .exhibit video { aspect-ratio: 16 / 9; background: #000; border-color: var(--fg); }
   .exhibit figcaption { margin-top: 1rem; font: 400 .75rem/1.6 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
   .exhibit figcaption::before { content: "■ "; }
+  .exhibit__credit p { margin: 1rem 0 0; padding: .8rem 1rem; border: 1px solid var(--fg); background: var(--bg-2); font: 400 .9rem/1.5 var(--mono); color: var(--fg); }
+  .exhibit__credit b { margin-right: .8rem; letter-spacing: .16em; text-transform: uppercase; }
   .exhibit a { display: block; rotate: var(--tilt, -1deg); transition: rotate .6s var(--ease-spring), scale .6s var(--ease-spring); }
   .exhibit a:hover, .exhibit a:focus-visible { rotate: 0deg; scale: 1.02; }
   .exhibits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 3rem) clamp(1.2rem, 2.5vw, 2rem); margin-top: clamp(3rem, 7vw, 5rem); }
