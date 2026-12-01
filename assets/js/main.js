@@ -391,6 +391,13 @@
   if (reel) {
     const games = [...reel.querySelectorAll('.reel__game')];
     const label = reel.querySelector('[data-reel-label]');
+    // the music credit sits out of sight until its video has played through
+    reel.querySelectorAll('.exhibit--video').forEach((fig) => {
+      const credit = fig.querySelector('[data-credit]'), video = fig.querySelector('video');
+      if (!credit || !video) return;
+      credit.hidden = true;
+      video.addEventListener('ended', () => { credit.hidden = false; });
+    });
     reel.addEventListener('click', (e) => {
       if (!(e.target instanceof Element) || !e.target.closest('.fresh__next')) return;
       const i = games.findIndex((g) => !g.hidden);

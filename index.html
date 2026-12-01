@@ -23,7 +23,7 @@
   <!-- fonts are self-hosted (assets/fonts); preload the two the first screen needs -->
   <link rel="preload" href="assets/fonts/unifrakturmaguntia-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/style.css?v=25">
+  <link rel="stylesheet" href="assets/css/style.css?v=26">
   <script>
     /* The only blocking JS, kept tiny:
        1. skip the eyelid intro on repeat visits this session
@@ -53,7 +53,7 @@
       d.setAttribute('data-fx', tier); d.setAttribute('data-fx-src', src);
     })(document.documentElement);
   </script>
-  <script src="assets/js/main.js?v=15" defer></script>
+  <script src="assets/js/main.js?v=16" defer></script>
   <noscript><style>.reel__game[hidden] { display: block !important; } .fresh__next { display: none; }</style></noscript>
 </head>
 <body>
@@ -240,7 +240,7 @@
         <div>
           <div class="fresh__head">
             <h3 class="fresh__name" id="southpaw-name">Southpaw</h3>
-            <button class="fresh__next" type="button" aria-label="Next game: Folkstyle" title="Next: Folkstyle"><span aria-hidden="true">→</span></button>
+            <button class="fresh__next" type="button" aria-label="Next game: Slapshot" title="Next: Slapshot"><span aria-hidden="true">→</span></button>
           </div>
           <p class="fresh__lead">A boxing game that runs in your browser. Your triggers throw the punches: a light pull is a quick shot, a full pull lands heavy and leaves you open.</p>
           <ul class="fresh__links">
@@ -253,11 +253,12 @@
       </div>
 
       <figure class="exhibit exhibit--video bleed">
-        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/southpaw/poster.webp" aria-label="Southpaw highlight video with sound: trigger controls, exchanges, a non-stop section at 1.35 times speed, a knockdown and the get-up">
-          <source src="assets/img/southpaw/promo-v3.mp4" type="video/mp4">
-          <a href="assets/img/southpaw/promo-v3.mp4">Watch the video</a>
+        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/southpaw/poster.webp" aria-label="Southpaw highlight video with music: trigger controls, exchanges, a non-stop section at 1.35 times speed, a knockdown and the get-up">
+          <source src="assets/img/southpaw/promo-v4.mp4" type="video/mp4">
+          <a href="assets/img/southpaw/promo-v4.mp4">Watch the video</a>
         </video>
-        <figcaption>Sound on. Edited game footage. The controller part is scripted input, the 1.35x part uses cranked dummies that can't be dropped, and the count runs at 2x.</figcaption>
+        <div class="exhibit__credit" role="status"><p data-credit><b>Music</b> “Kills” by OsamaSon</p></div>
+        <figcaption>Sound on. Edited game footage. Your part is scripted input, the 1.35x part uses cranked dummies that can't be dropped, and the count runs at 2x.</figcaption>
       </figure>
 
       <div class="exhibits">
@@ -275,6 +276,178 @@
         <li><b>Dummy vs dummy</b>, seeded so you can't call it</li>
       </ul>
       <p class="fresh__note bleed">Needs a controller or keyboard to box. On a phone you can watch dummy vs dummy.</p>
+      </div>
+
+      <div class="reel__game" data-name="Slapshot" hidden>
+      <div class="fresh__intro bleed">
+        <div>
+          <div class="fresh__head">
+            <h3 class="fresh__name" id="slapshot-name">Slapshot</h3>
+            <button class="fresh__next" type="button" aria-label="Next game: Tackle" title="Next: Tackle"><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="fresh__lead">A hockey game that runs in your browser. The right stick is your hockey stick: hold it back, flick it forward.</p>
+          <ul class="fresh__links">
+            <li><a class="btn btn--solid" href="/games/slapshot/">Play it</a></li>
+            <li><a class="btn" href="/games/">All games</a></li>
+            <li><a class="btn" href="https://github.com/ag0nyy-ops/ag0nyy-ops.github.io/tree/main/games/slapshot" target="_blank" rel="noopener">Source ↗</a></li>
+          </ul>
+        </div>
+        <span class="stamp stamp--big">Early build</span>
+      </div>
+
+      <figure class="exhibit exhibit--video bleed">
+        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/slapshot/poster.webp" aria-label="Slapshot highlight video with music: a hockey fight and knockout, then a run of goals">
+          <source src="assets/img/slapshot/promo.mp4" type="video/mp4">
+          <a href="assets/img/slapshot/promo.mp4">Watch the video</a>
+        </video>
+        <div class="exhibit__credit" role="status"><p data-credit><b>Music</b> “Ouija” by Lucy Bedroque</p></div>
+        <figcaption>Sound on. Edited game footage of cranked All-Star CPUs. The practice shot is scripted input, and hits and goals slow down for the camera.</figcaption>
+      </figure>
+
+      <div class="exhibits">
+        <figure class="exhibit exhibit--wide bleed"><a href="/games/slapshot/"><img src="assets/img/slapshot/gloves.webp" width="1600" height="900" loading="lazy" alt="Two skaters with their gloves off trading punches while the clock is stopped"></a><figcaption>Gloves off</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/slapshot/"><img src="assets/img/slapshot/windup.webp" width="1200" height="675" loading="lazy" alt="A skater winding up in practice mode, a dashed line aiming at the goalie"></a><figcaption>Hold back, flick forward</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/slapshot/"><img src="assets/img/slapshot/goal.webp" width="1200" height="675" loading="lazy" alt="The puck in the net and a goal call on the ice"></a><figcaption>Buried</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/slapshot/"><img src="assets/img/slapshot/prompt.webp" width="1200" height="675" loading="lazy" alt="A prompt asking you to squeeze both triggers to take the fight"></a><figcaption>One second to take the fight</figcaption></figure>
+      </div>
+
+      <ul class="fresh__facts bleed">
+        <li><b>3 on 3</b> with computer goalies</li>
+        <li>Wrist shot or <b>slapshot</b>, set by how long you wind up</li>
+        <li><b>One-timers</b> off a pass</li>
+        <li>Anger builds into <b>fights</b></li>
+        <li><b>Dummy vs dummy</b>, seeded so you can't call it</li>
+      </ul>
+      <p class="fresh__note bleed">Needs a controller or keyboard to play. On a phone you can watch CPU vs CPU.</p>
+      </div>
+
+      <div class="reel__game" data-name="Tackle" hidden>
+      <div class="fresh__intro bleed">
+        <div>
+          <div class="fresh__head">
+            <h3 class="fresh__name" id="tackle-name">Tackle</h3>
+            <button class="fresh__next" type="button" aria-label="Next game: Moves" title="Next: Moves"><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="fresh__lead">A football game that runs in your browser. The ball goes in one hand, picked at random every play, and only that side's stick and trigger run it.</p>
+          <ul class="fresh__links">
+            <li><a class="btn btn--solid" href="/games/tackle/">Play it</a></li>
+            <li><a class="btn" href="/games/">All games</a></li>
+            <li><a class="btn" href="https://github.com/ag0nyy-ops/ag0nyy-ops.github.io/tree/main/games/tackle" target="_blank" rel="noopener">Source ↗</a></li>
+          </ul>
+        </div>
+        <span class="stamp stamp--big">Early build</span>
+      </div>
+
+      <figure class="exhibit exhibit--video bleed">
+        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/tackle/poster.webp" aria-label="Tackle highlight video with music: two plays by hand, big contact, long touchdowns and a non-stop section at 1.35 times speed">
+          <source src="assets/img/tackle/promo.mp4" type="video/mp4">
+          <a href="assets/img/tackle/promo.mp4">Watch the video</a>
+        </video>
+        <div class="exhibit__credit" role="status"><p data-credit><b>Music</b> “light” by 2hollis</p></div>
+        <figcaption>Sound on. Edited game footage. Your two plays are scripted input, the 1.35x part uses cranked CPUs, and big moments slow down.</figcaption>
+      </figure>
+
+      <div class="exhibits">
+        <figure class="exhibit exhibit--wide bleed"><a href="/games/tackle/"><img src="assets/img/tackle/contact.webp" width="1600" height="900" loading="lazy" alt="A pile of players colliding just short of the end zone"></a><figcaption>Short of the line</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/tackle/"><img src="assets/img/tackle/throw.webp" width="1200" height="675" loading="lazy" alt="A quarterback dropping back with a zip meter filling"></a><figcaption>Pull deeper for zip</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/tackle/"><img src="assets/img/tackle/long-run.webp" width="1200" height="675" loading="lazy" alt="A ball carrier crossing into the end zone with four defenders trailing"></a><figcaption>Gone</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/tackle/"><img src="assets/img/tackle/end-zone.webp" width="1200" height="675" loading="lazy" alt="A pass in the air near the goal line with receivers and defenders around it"></a><figcaption>Ball in the air</figcaption></figure>
+      </div>
+
+      <ul class="fresh__facts bleed">
+        <li>A <b>random hand</b> every play</li>
+        <li>The pull sets the <b>zip</b> on a throw</li>
+        <li><b>Juke</b>, burst and stiff-arm</li>
+        <li><b>Punt or kick</b> on fourth down</li>
+        <li><b>Dummy vs dummy</b>, seeded so you can't call it</li>
+      </ul>
+      <p class="fresh__note bleed">Needs a controller or keyboard to play. On a phone you can watch CPU vs CPU.</p>
+      </div>
+
+      <div class="reel__game" data-name="Moves" hidden>
+      <div class="fresh__intro bleed">
+        <div>
+          <div class="fresh__head">
+            <h3 class="fresh__name" id="moves-name">Moves</h3>
+            <button class="fresh__next" type="button" aria-label="Next game: Sprint" title="Next: Sprint"><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="fresh__lead">A gymnastics game that runs in your browser. Arms on one stick, legs on the other, tuck and pike on the triggers.</p>
+          <ul class="fresh__links">
+            <li><a class="btn btn--solid" href="/games/moves/">Play it</a></li>
+            <li><a class="btn" href="/games/">All games</a></li>
+            <li><a class="btn" href="https://github.com/ag0nyy-ops/ag0nyy-ops.github.io/tree/main/games/moves" target="_blank" rel="noopener">Source ↗</a></li>
+          </ul>
+        </div>
+        <span class="stamp stamp--big">Early build</span>
+      </div>
+
+      <figure class="exhibit exhibit--video bleed">
+        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/moves/poster.webp" aria-label="Moves highlight video with music: a pass by hand, twisting combinations and a triple back">
+          <source src="assets/img/moves/promo.mp4" type="video/mp4">
+          <a href="assets/img/moves/promo.mp4">Watch the video</a>
+        </video>
+        <div class="exhibit__credit" role="status"><p data-credit><b>Music</b> “Dancing with your eyes closed” by Jane Remover</p></div>
+        <figcaption>Sound on. Edited game footage. Your pass is scripted input, most CPU passes use cranked dummies with the speed changed in the edit, and the closing triple back was set up.</figcaption>
+      </figure>
+
+      <div class="exhibits">
+        <figure class="exhibit exhibit--wide bleed"><a href="/games/moves/"><img src="assets/img/moves/twist.webp" width="1600" height="900" loading="lazy" alt="A gymnast mid-air in a double back tuck with one and a half twists, the skill name on screen"></a><figcaption>Double back, one and a half twists</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/moves/"><img src="assets/img/moves/tuck.webp" width="1200" height="675" loading="lazy" alt="A gymnast tucked tight mid-rotation above the floor"></a><figcaption>Tucked turns fastest</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/moves/"><img src="assets/img/moves/triple.webp" width="1200" height="675" loading="lazy" alt="A gymnast standing still after landing a triple back tuck"></a><figcaption>Triple back, stuck</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/moves/"><img src="assets/img/moves/layout.webp" width="1200" height="675" loading="lazy" alt="A gymnast stretching out above the floor late in a double front tuck with a full twist"></a><figcaption>Opening up to land</figcaption></figure>
+      </div>
+
+      <ul class="fresh__facts bleed">
+        <li>Spin is set at <b>takeoff</b> and shaped in the air</li>
+        <li>Judged on what your body <b>actually does</b></li>
+        <li>Separate <b>difficulty</b> and <b>execution</b> scores</li>
+        <li><b>Four passes</b> to a routine</li>
+        <li><b>Dummy vs dummy</b>, seeded so you can't call it</li>
+      </ul>
+      <p class="fresh__note bleed">Needs a controller or keyboard to play. On a phone you can watch CPU vs CPU.</p>
+      </div>
+
+      <div class="reel__game" data-name="Sprint" hidden>
+      <div class="fresh__intro bleed">
+        <div>
+          <div class="fresh__head">
+            <h3 class="fresh__name" id="sprint-name">Sprint</h3>
+            <button class="fresh__next" type="button" aria-label="Next game: Folkstyle" title="Next: Folkstyle"><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="fresh__lead">A 100 m race that runs in your browser. Stride with the triggers, lean with the stick, train to get faster.</p>
+          <ul class="fresh__links">
+            <li><a class="btn btn--solid" href="/games/sprint/">Play it</a></li>
+            <li><a class="btn" href="/games/">All games</a></li>
+            <li><a class="btn" href="https://github.com/ag0nyy-ops/ag0nyy-ops.github.io/tree/main/games/sprint" target="_blank" rel="noopener">Source ↗</a></li>
+          </ul>
+        </div>
+        <span class="stamp stamp--big">Early build</span>
+      </div>
+
+      <figure class="exhibit exhibit--video bleed">
+        <video controls playsinline preload="none" width="1280" height="720" poster="assets/img/sprint/poster.webp" aria-label="Sprint highlight video with music: a run by hand, then five of the fastest 100 metre runs ever raced to the line">
+          <source src="assets/img/sprint/promo.mp4" type="video/mp4">
+          <a href="assets/img/sprint/promo.mp4">Watch the video</a>
+        </video>
+        <div class="exhibit__credit" role="status"><p data-credit><b>Music</b> “Orochimaru” by Lucy Bedroque</p></div>
+        <figcaption>Sound on. Edited game footage. Your run is scripted input, the short non-stop part uses a cranked field, the finish is slowed down, and the five record runs keep their real finishing times.</figcaption>
+      </figure>
+
+      <div class="exhibits">
+        <figure class="exhibit exhibit--wide bleed"><a href="/games/sprint/"><img src="assets/img/sprint/set.webp" width="1600" height="900" loading="lazy" alt="Five runners in the set position at their blocks, tagged with the year of each run"></a><figcaption>Set</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/sprint/"><img src="assets/img/sprint/you.webp" width="1200" height="675" loading="lazy" alt="Your runner in the blocks above the trigger, lean and stride meters"></a><figcaption>Your triggers are your legs</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/sprint/"><img src="assets/img/sprint/blocks.webp" width="1200" height="675" loading="lazy" alt="One runner crouched at the start line"></a><figcaption>On your marks</figcaption></figure>
+        <figure class="exhibit bleed"><a href="/games/sprint/"><img src="assets/img/sprint/field.webp" width="1200" height="675" loading="lazy" alt="Runners at full stride tagged Bolt 2012, Bolt 2009 and Blake 2012"></a><figcaption>Chasing 9.58</figcaption></figure>
+      </div>
+
+      <ul class="fresh__facts bleed">
+        <li><b>Rhythm</b> beats mashing</li>
+        <li>Two <b>false starts</b> and you're out</li>
+        <li><b>Three drills</b>, and your best grade counts</li>
+        <li>Race <b>Bolt's 9.58</b> and four more 9.6s</li>
+        <li><b>Dummy vs dummy</b>, seeded so you can't call it</li>
+      </ul>
+      <p class="fresh__note bleed">Needs a controller or keyboard to run. On a phone you can watch CPU vs CPU.</p>
       </div>
     </section>
 
