@@ -15,11 +15,18 @@
   const spots = [[6,0,-30,92,100,-24],[90,13,28,10,92,16],[10,8,14,92,92,-32],[82,5,-18,15,98,-8],[23,6,-30,85,95,20],[95,4,20,0,100,24],[5,9,-12,97,96,-14],[85,7,12,8,98,-24]];
   const colors = ['#d6f56a', '#a6f4f4', '#ffd04a', '#ff877b'];
 
-  function background(i) {
+  // Each screen carries its own blobs, so colour scrolls behind Safari's bars.
+  function background(host, i) {
     const [ax, ay, ar, bx, by, br] = spots[i % spots.length];
-    $('app').style.setProperty('--heat', heats[i % heats.length]);
-    Object.assign($('blobA').style, { left: ax + '%', top: ay + '%', transform: `rotate(${ar}deg)` });
-    Object.assign($('blobB').style, { left: bx + '%', top: by + '%', transform: `rotate(${br}deg)` });
+    host.style.setProperty('--heat', heats[i % heats.length]);
+    const blob = (x, y, angle, side) => {
+      const pos = el('div', 'pos'), float = el('div', side === 'b' ? 'float late' : 'float');
+      Object.assign(pos.style, { left: x + '%', top: y + '%', transform: `rotate(${angle}deg)` });
+      float.append(el('div', 'heat'), el('div', 'dot ' + side)); pos.append(float);
+      return pos;
+    };
+    const layer = host.querySelector(':scope > .bg') || host.insertBefore(el('i', 'bg'), host.firstChild);
+    layer.append(blob(ax, ay, ar, 'a'), blob(bx, by, br, 'b'));
   }
 
   // Big numbers shrink to fit however many digits they have.
@@ -162,7 +169,7 @@
       const share = el('button', 'btn', 'Share this story'), replay = el('button', 'btn ghost', 'Replay');
       share.type = replay.type = 'button';
       share.onclick = () => shareCard(s, kind.name, share);
-      replay.onclick = () => $('feed').scrollTo({ top: 0, behavior: 'smooth' });
+      replay.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
       b.append(card, share, replay);
     });
     return out;
@@ -234,7 +241,7 @@
       const page = el('section', 'pg'), box = el('div');
       box.style.color = colors[i % colors.length];
       slide.start = slide.fill(box);
-      page.append(box); feed.append(page);
+      page.append(box); background(page, i); feed.append(page);
       $('bars').append(el('span'));
       return page;
     });
@@ -248,16 +255,16 @@
       $('sheet').hidden = true;
       $('why').hidden = !all[i].why; $('sheetText').textContent = all[i].why;
       $('next').hidden = i === all.length - 1;
-      background(i);
     };
-    $('app').classList.add('playing'); $('start').hidden = true; feed.hidden = $('bars').hidden = $('sound').hidden = false;
-    feed.tabIndex = 0; feed.focus();
-    feed.onscroll = () => go(Math.max(0, Math.min(all.length - 1, Math.round(feed.scrollTop / feed.clientHeight))));
-    $('next').onclick = () => feed.scrollTo({ top: (at + 1) * feed.clientHeight, behavior: 'smooth' });
+    document.documentElement.classList.add('playing'); $('start').hidden = true; feed.hidden = $('bars').hidden = $('sound').hidden = false;
+    window.scrollTo(0, 0);
+    const height = () => pages[0].offsetHeight;
+    addEventListener('scroll', () => go(Math.max(0, Math.min(all.length - 1, Math.round(scrollY / height())))), { passive: true });
+    $('next').onclick = () => scrollTo({ top: (at + 1) * height(), behavior: 'smooth' });
     $('why').onclick = () => { $('sheet').hidden = false; $('close').focus(); };
     $('close').onclick = () => { $('sheet').hidden = true; };
     $('sound').onclick = () => { const on = music.toggle(); $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', on); };
-    addEventListener('resize', () => feed.scrollTo({ top: at * feed.clientHeight }));
+    addEventListener('orientationchange', () => setTimeout(() => scrollTo(0, at * height()), 300));
     go(0);
   }
 
@@ -275,5 +282,5 @@
     }
   };
   $('demo').onclick = () => show(Stats.demo());
-  background(0);
+  background($('start'), 0);
 })();
