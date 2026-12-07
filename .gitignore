@@ -12,3 +12,6 @@ shots/
 
 # private notes (kept out of the repo)
 .private/
+
+# CrazyGames builds (node tools/make-crazygames.js)
+crazygames-out/
