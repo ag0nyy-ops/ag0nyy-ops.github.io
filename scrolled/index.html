@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scrolled: your year on the feed</title>
+<meta name="description" content="Drop in your TikTok data export and get a story of your scrolling. Your file is read on your device and never uploaded.">
+<meta name="theme-color" content="#1b1b1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&family=Figtree:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<main id="app">
+  <section id="start" class="screen">
+    <i class="bg" aria-hidden="true"></i>
+    <h1 class="w">Scrolled</h1>
+    <p class="lead">Your TikTok data export, turned into a story.</p>
+    <label class="btn" for="file">Choose your export</label>
+    <input id="file" type="file" accept=".zip,.json,application/zip,application/json" class="sr">
+    <button type="button" class="btn ghost" id="demo">Try the demo</button>
+    <p id="status" role="status"></p>
+    <details>
+      <summary>How to get your export</summary>
+      <p>In TikTok: Profile, menu, Settings and privacy, Account, Download your data. Pick <b>JSON</b>. It can take a few days. Come back with the zip.</p>
+    </details>
+    <p class="fine">Your file is read on this device and never uploaded. Not affiliated with TikTok or Spotify.</p>
+  </section>
+
+  <div id="feed" hidden></div>
+
+</main>
+  <div id="bars" aria-hidden="true" hidden></div>
+  <button type="button" id="next" class="corner left" aria-label="Next slide" hidden>&#8595;</button>
+  <button type="button" id="sound" class="corner top" aria-pressed="false" hidden>Sound off</button>
+  <button type="button" id="why" class="corner right" hidden>How we got this</button>
+  <div id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
+    <h2 class="w" id="sheetTitle">How we got this</h2>
+    <p id="sheetText"></p>
+    <button type="button" class="btn dark" id="close">Got it</button>
+  </div>
+<script src="stats.js?v=2"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>

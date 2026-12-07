@@ -173,8 +173,65 @@ export class CpuRunner {
   }
 }
 
+/* real runs, replayed ("ghosts"). These are all the wind-legal 100 m times of 9.69 or faster, as of
+   November 2026, with the recorded reaction times. Bolt's 9.58 follows its laser-measured 10 m splits
+   from Berlin (Track & Field News). The other four use that same race shape stretched to their own
+   reaction and finish, so for them only the start and the finish time are real. A ghost never
+   false-starts, never has an off day and rolls nothing. */
+export const BERLIN = [1.89, 2.88, 3.78, 4.64, 5.47, 6.29, 7.1, 7.92, 8.75, 9.58];   // s after the gun at 10, 20 … 100 m
+export const GHOSTS = [
+  { name: "Bolt '09", full: 'Usain Bolt', where: 'Berlin 2009', time: 9.58, react: 0.146, wind: '+0.9', lane: 5, cadence: 4.4 },
+  { name: "Bolt '12", full: 'Usain Bolt', where: 'London 2012', time: 9.63, react: 0.165, wind: '+1.5', lane: 3, cadence: 4.4 },
+  { name: "Bolt '08", full: 'Usain Bolt', where: 'Beijing 2008', time: 9.69, react: 0.165, wind: '0.0', lane: 7, cadence: 4.4 },
+  { name: "Gay '09", full: 'Tyson Gay', where: 'Shanghai 2009', time: 9.69, react: 0.178, wind: '+2.0', lane: 2, cadence: 4.9 },
+  { name: "Blake '12", full: 'Yohan Blake', where: 'Lausanne 2012', time: 9.69, react: 0.142, wind: '-0.1', lane: 6, cadence: 4.8 }
+];
+
+export class GhostRunner {
+  constructor(g) {
+    this.g = g;
+    this.p = { cadence: g.cadence };
+    const k = (g.time - g.react) / (BERLIN[9] - GHOSTS[0].react);
+    this.ts = [g.react, ...BERLIN.map((t) => g.react + (t - GHOSTS[0].react) * k)];
+    this.ts[10] = g.time;
+    // a smooth curve through the splits that never runs backwards (monotone cubic)
+    const d = this.ts.slice(1).map((t, i) => 10 / (t - this.ts[i]));
+    this.vs = this.ts.map((_, i) => (i === 0 ? 0 : i === 10 ? d[9] : 2 / (1 / d[i - 1] + 1 / d[i])));
+    this.vmax = Math.max(...d);
+    this.reset();
+  }
+  reset() { this.x = 0; this.v = 0; this.ph = 0; this.finish = null; this.dipAt = null; this.topV = 0; this.react = this.g.react; this.falseStart = false; this.lean = 0.85; }
+  prepStart() { this.reset(); }
+  // distance and speed t seconds after the gun, between the reaction and the finish
+  at(t) {
+    let i = 0; while (i < 9 && t > this.ts[i + 1]) i++;
+    const h = this.ts[i + 1] - this.ts[i], u = (t - this.ts[i]) / h, u2 = u * u, u3 = u2 * u;
+    const x0 = i * 10, m0 = this.vs[i] * h, m1 = this.vs[i + 1] * h;
+    return [
+      (2 * u3 - 3 * u2 + 1) * x0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * (x0 + 10) + (u3 - u2) * m1,
+      ((6 * u2 - 6 * u) * -10 + (3 * u2 - 4 * u + 1) * m0 + (3 * u2 - 2 * u) * m1) / h
+    ];
+  }
+  dipping(t) { return this.dipAt != null && t - this.dipAt < 0.45; }
+  step(dt, t) {
+    const stride = () => { this.ph += dt * Math.PI * this.p.cadence * (this.v / this.vmax); };
+    if (this.finish != null) { this.v *= Math.exp(-1.2 * dt); this.x += this.v * dt; return stride(); }
+    if (t < this.react) return;
+    if (t >= this.g.time) {
+      this.finish = this.g.time; this.v = this.vs[10]; this.x = DIST + this.v * (t - this.g.time); this.lean = 0.25;
+      return stride();
+    }
+    [this.x, this.v] = this.at(t);
+    this.topV = Math.max(this.topV, this.v);
+    if (this.dipAt == null && this.g.time - t <= 0.14) this.dipAt = t;
+    this.lean = this.x < 40 ? 0.85 - 0.6 * (this.x / 40) : 0.25;
+    stride();
+  }
+}
+
 export const LEVELS = [
   { id: 'club', name: 'Club meet', field: [12.9, 12.6, 12.3, 12.1, 11.9, 11.7, 11.5] },
   { id: 'state', name: 'State final', field: [11.6, 11.4, 11.25, 11.1, 10.95, 10.85, 10.75] },
-  { id: 'nationals', name: 'Nationals', field: [10.75, 10.62, 10.52, 10.44, 10.36, 10.28, 10.2] }
+  { id: 'nationals', name: 'Nationals', field: [10.75, 10.62, 10.52, 10.44, 10.36, 10.28, 10.2] },
+  { id: 'legends', name: 'The 9.6s', ghosts: GHOSTS }
 ];
