@@ -8,6 +8,7 @@ import { Input } from '../shared/input.js';
 import { loadSettings, palette, reducedMotion } from '../shared/settings.js';
 import * as look from '../shared/look.js';
 import { dummyLabel } from '../shared/seed.js';
+import { cg } from '../shared/cg.js';
 import { Bout, STYLES, SPARRING, PUNCHES, RING, COUNT_STEP } from './sim.js?v=2';
 
 const SAVE = 'jay.southpaw.v1';
@@ -40,7 +41,7 @@ function audio() {
   return ac;
 }
 function noise(len, freq, vol, type = 'lowpass') {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const n = Math.floor(a.sampleRate * len), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
@@ -48,7 +49,7 @@ function noise(len, freq, vol, type = 'lowpass') {
   s.connect(f).connect(g).connect(a.destination); s.start();
 }
 function tone(freq, len, vol, type = 'sine') {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(v, a.currentTime);
   g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + len);
@@ -140,7 +141,7 @@ function controls(back = 'menu') {
       <li><b>Stamina:</b> every punch costs some, misses cost more. Tired arms are slow and soft. Stop throwing to get it back; body shots slow theirs down.</li>
       <li><b>Knockdowns:</b> you go down when your health runs out. Three knockdowns and the referee stops it.</li>
     </ul>
-    <p class="hint">Stick drifting? Raise the deadzone in the settings on the <a href="../">games page</a>. Everything works on the keyboard too.</p>
+    <p class="hint">${cg.on ? 'Everything works on a controller or the keyboard.' : 'Stick drifting? Raise the deadzone in the settings on the <a href="../">games page</a>. Everything works on the keyboard too.'}</p>
     <div class="menu"><button class="btn" data-go="${back}">Back</button></div>`);
 }
 
@@ -188,15 +189,15 @@ function go(what, arg) {
   else if (what === 'pick') pickMenu();
   else if (what === 'controls') controls(mode === 'paused' ? 'pause' : 'menu');
   else if (what === 'pause') pauseMenu();
-  else if (what === 'fight') newFight(arg);
-  else if (what === 'practice') newFight('sparring');
+  else if (what === 'fight') cg.between(() => newFight(arg));
+  else if (what === 'practice') cg.between(() => newFight('sparring'));
   else if (what === 'watch') watchMenu();
   else if (what === 'watchgo') newWatch();
   else if (what === 'card') {
     const w = data.watch; w[arg] = CARDS[(CARDS.indexOf(w[arg]) + 1) % CARDS.length]; persist();
     watchMenu(arg === 'a' ? 1 : 2);
   }
-  else if (what === 'again') fight.watch ? newWatch() : newFight(fight.id);
+  else if (what === 'again') { const id = fight.id; fight.watch ? newWatch() : cg.between(() => newFight(id)); }
   else if (what === 'next') nextRound();
   else if (what === 'resume') { mode = 'fight'; hide(); resetPlayer(); }
 }
@@ -258,6 +259,7 @@ function finish(winner, how) {
   if (!f.practice) {
     const r = rec(f.id); if (winner === 'me') r.w++; else if (winner === 'foe') r.l++; else r.d++;
     data.record[f.id] = r; persist();
+    cg.done(); if (winner === 'me' && f.id === STYLES[STYLES.length - 1].id) cg.happy();
   }
   const mm = Math.floor((ROUND_LEN - f.clock) / 60), ss = Math.floor((ROUND_LEN - f.clock) % 60);
   const method = how === 'decision' ? `Decision, ${total(0)}–${total(1)}` : `${how}, round ${f.round} at ${mm}:${String(ss).padStart(2, '0')}`;
@@ -389,12 +391,14 @@ let acc = 0, lastT = performance.now();
 function frame(t) {
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
   input.poll();
+  if (cg.busy()) { requestAnimationFrame(frame); return; }   // an ad is up
   if (mode === 'fight') runFight(dt, t / 1000);
   else {
     menuInput();
     if (mode === 'results' && fight && fight.watch) watchCountdown(dt);
   }
   draw(dt);
+  cg.playing(mode === 'fight' && !!fight && !fight.watch);
   requestAnimationFrame(frame);
 }
 
@@ -832,3 +836,5 @@ function menuBar() {
 
 requestAnimationFrame(frame);
 mainMenu();
+// first visit on CrazyGames: straight into a fight with Rook, the easiest card, the button bar under the ring shows the keys
+if (cg.fresh()) newFight(STYLES[0].id);

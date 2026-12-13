@@ -6,6 +6,7 @@ import { Input } from '../shared/input.js';
 import { loadSettings, palette, reducedMotion } from '../shared/settings.js';
 import * as look from '../shared/look.js';
 import { dummyLabel } from '../shared/seed.js';
+import { cg } from '../shared/cg.js';
 import { COURT, CPU, SHOTS, createMatch, step, cpuIntent, blankIntent, handler, handOdds } from './sim.js';
 
 const SAVE = 'jay.bucket.v1';
@@ -34,14 +35,14 @@ function audio() {
   return ac;
 }
 function tone(freq, len = 0.08, type = 'square', vol = 0.2, slide = 0) {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
   o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + len);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(g).connect(a.destination); o.start(); o.stop(t + len);
 }
 function noise(len = 0.2, vol = 0.3, hp = 1800) {
-  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0) return;
+  const a = audio(); const v = loadSettings().volume * vol; if (!a || v <= 0 || cg.quiet()) return;
   const n = (a.sampleRate * len) | 0, buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
@@ -152,7 +153,7 @@ function controls() {
       <li>Reaching for steals leaves you off balance for a moment.</li>
       <li>Hands up slows you down, so only put them up when you're close.</li>
     </ul>
-    <p class="hint">Stick drifting? Raise the deadzone in the games settings on the <a href="../">games page</a>.</p>
+    ${cg.on ? '' : '<p class="hint">Stick drifting? Raise the deadzone in the games settings on the <a href="../">games page</a>.</p>'}
     <div class="menu"><button class="btn" data-go="menu">Back</button></div>`);
 }
 function shooting() {
@@ -194,6 +195,7 @@ function gameOver() {
   if (watching) { watchOver(); return; }
   const won = match.winner === 0, k = recKey(match.cfg);
   const r = data.record[k] || (data.record[k] = { w: 0, l: 0 }); won ? r.w++ : r.l++; persist();
+  cg.done(); if (won && match.cfg.cpu === 'legend') cg.happy();
   if (won) SFX.win();
   show(`<p class="label">Final / game to ${match.cfg.to}</p><h1 class="title">${won ? 'You win' : 'CPU wins'}</h1>
     <p class="hint">${match.score[0]} to ${match.score[1]}. ${match.cfg.size} on ${match.cfg.size}, ${CPU[match.cfg.cpu].name} CPU. You are ${r.w} and ${r.l} at this setting.</p>
@@ -219,9 +221,9 @@ function go(what, arg) {
   else if (what === 'controls-pause') { controls(); mode = 'paused'; overlay.querySelector('[data-go="menu"]').dataset.go = 'pause'; menuItems = [...overlay.querySelectorAll('button')]; }
   else if (what === 'pause') pause();
   else if (what === 'shooting') shooting();
-  else if (what === 'start') newMatch(false);
-  else if (what === 'practice') newMatch(true);
-  else if (what === 'again') newMatch(!!(match && match.practice), watching);
+  else if (what === 'start') cg.between(() => newMatch(false));
+  else if (what === 'practice') cg.between(() => newMatch(true));
+  else if (what === 'again') { const pr = !!(match && match.practice), w = watching; w ? newMatch(pr, w) : cg.between(() => newMatch(pr, w)); }
   else if (what === 'resume') { mode = 'play'; hide(); }
 }
 function menuInput() {
@@ -608,6 +610,7 @@ function idle() {
 let last = performance.now(), dribbleT = 0;
 function update(dt) {
   input.poll();
+  if (cg.busy()) return;   // an ad is up
   if (mode === 'over' && watching) {
     nextT -= dt; const el = overlay.querySelector('#next');
     if (el) el.textContent = `Next game in ${Math.max(1, Math.ceil(nextT))}`;
@@ -650,10 +653,13 @@ function onEvent(m, e) {
 function frame(now) {
   const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
   update(dt); draw(dt);
+  cg.playing(mode === 'play' && !watching);
   requestAnimationFrame(frame);
 }
 document.documentElement.classList.toggle('calm', reducedMotion());
 addEventListener('gamepadconnected', () => { input.lastDevice = 'controller'; });
 resize();
 mainMenu();
+// first visit on CrazyGames: straight into a 1 on 1 against the Rookie CPU, the button bar under the court shows the keys
+if (cg.fresh()) { data.opts.cpu = 'rookie'; newMatch(false); }
 requestAnimationFrame(frame);
