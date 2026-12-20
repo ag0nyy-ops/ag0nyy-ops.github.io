@@ -6,7 +6,7 @@ How everything Jay makes should look and sound: websites, apps, bots, banners, i
 
 ---
 
-## 1. Paste this to a future Claude
+## 1. The one-paragraph brief
 
 > Build it in Jay's style. It's a **classified-file / surveillance-dossier** look: pure black and white, a watching eye as the mascot, blackletter for names and big titles, small wide-spaced uppercase mono labels like a case file ("FILE 01 / CASE FILES"), hairline borders, rubber stamps (SHIPPED, LIVE, OPEN), film grain and a vignette. Fonts: UnifrakturMaguntia (titles and the name "Jay"), IBM Plex Mono (labels, UI, prices), IBM Plex Sans (reading text), all self-hosted. Colours: `#060606` background, `#ececec` text, and greys made with `color-mix` from those two. No other colours. Motion is CSS only, springy and quiet, and does nothing on its own for `prefers-reduced-motion` (animations that only run after a click, like cards pushing aside, still play). Plain HTML/CSS/JS, no framework, no trackers, no third-party requests. Copy is short, dry and honest: no invented testimonials, stats, clients or claims, and unfinished things are hidden, not shown as placeholders. Pull the shared kit (`https://ag0nyy-ops.github.io/assets/css/base.css`, see `assets/README.md`) and follow `style/STYLE.md`.
 
@@ -100,7 +100,7 @@ Real focus rings (`outline: 2px solid var(--fg)`, never removed), keyboard-first
 - **Be honest.** No invented testimonials, stats, clients, reviews or "builds anything" claims. Describe only what actually exists: list a bot's commands from its code, not from imagination.
 - **Hide what isn't finished.** An unfinished or not-for-sale project does not appear. A missing image or link is left out with a `TODO` HTML comment where it goes, never shown as "[screenshot here]" on the live page.
 - Prices come from one data file (`assets/data/prices.js`) so the page, the images and the posts can't disagree. Say "from $X", and "quote on request" when there isn't a number.
-- No emojis in UI copy. No attribution lines ("generated with…") anywhere.
+- No emojis in UI copy. No credit or attribution lines anywhere.
 
 ## 12. Code conventions
 
