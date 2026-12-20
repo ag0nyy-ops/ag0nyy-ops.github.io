@@ -56,6 +56,13 @@ How it's chosen:
 
 The SIGHT toggle in the top bar cycles tiers by hand, and the "how it's built" panel shows the current tier and why. No cookies, no analytics, nothing leaves the browser.
 
+## Other pages on the site
+
+- `games/`: my browser games hub (Slapshot, Bucket, Southpaw, Sprint, Tackle, Moves), plain Canvas and JavaScript.
+- `scrolled/`: "Scrolled", a year-on-the-feed recap that reads your TikTok data export in the browser. Nothing is uploaded.
+- `samples/`: sample sites I made to show local shops what a site could look like. Not indexed, example contact info only.
+- `uploader/` and `privacy.html`: see above.
+
 ## Run locally
 
 ```bash
@@ -97,7 +104,7 @@ node tools/make-previews-shots.js
 
 ## Style sheet
 
-`style/STYLE.md` is the written style guide for everything I make (with a short paste-this brief for a new Claude at the top). `style/tokens.css` is the drop-in tokens and pieces, and `style/demo.html` shows them all on one page.
+`style/STYLE.md` is the written style guide for everything I make (with a one-paragraph brief at the top for starting a new project). `style/tokens.css` is the drop-in tokens and pieces, and `style/demo.html` shows them all on one page.
 
 ## Commissions
 
